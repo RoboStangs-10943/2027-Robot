@@ -1,0 +1,9 @@
+{
+  "NTProvider": {"types": {
+    "\/DriverStation": "DriverStation",
+    "\/Mechanisms\/swerve\/field": "Field2d",
+    "\/Tunables\/Auto Chooser": "Selectable",
+    "\/Tuning\/swerve\/Live Tuning": "Command"
+  }},
+  "NetworkTables Info": {"visible": true}
+}
