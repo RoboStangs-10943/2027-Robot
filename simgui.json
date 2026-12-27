@@ -1,0 +1,17 @@
+{
+  "NTProvider": {"types": {
+    "\/DriverStation": "DriverStation",
+    "\/Mechanisms\/swerve\/field": "Field2d",
+    "\/Telemetry\/VisionSystemSim-YALL\/Sim Field": "Field2d",
+    "\/Tunables\/Auto Chooser": "Selectable",
+    "\/Tuning\/swerve\/Live Tuning": "Command"
+  }},
+  "NetworkTables": {"transitory": {"photonvision": {
+    "backLeft": {"open": true},
+    "open": true
+  }}},
+  "NetworkTables Info": {
+    "Connections": {"open": true},
+    "visible": true
+  }
+}
