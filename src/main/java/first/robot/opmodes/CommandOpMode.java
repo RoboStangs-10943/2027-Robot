@@ -20,10 +20,14 @@ import org.wpilib.opmode.PeriodicOpMode;
  * After that it is thrown away, and a new one is made for the next run.
  *
  * <p>Commands don't run from here. Robot.robotPeriodic() runs the CommandScheduler in every mode, as it always has.
+ *
+ * <p>"abstract" means nobody can use this class by itself. The other files in this folder say "extends CommandOpMode",
+ * which gives them everything here for free, and they only add what's different about them.
  */
 public abstract class CommandOpMode extends PeriodicOpMode
 {
 
+  /** The way from an opmode to the rest of the robot: the swerve, the sticks and the buttons. */
   protected final RobotContainer container;
 
   /**
@@ -54,6 +58,7 @@ public abstract class CommandOpMode extends PeriodicOpMode
     container.stopRobot();
   }
 
+  /** Check the buttons, every 20 ms while enabled. "Poll" means look at each button once and see if it changed. */
   @Override
   public void periodic()
   {

@@ -48,32 +48,67 @@ import yams.core.mechanisms.swerve.SwerveModule;
 import yams.core.motorcontrollers.SmartMotorController;
 import yams.core.telemetry.enums.TelemetryVerbosity;
 
+/**
+ * The swerve drive: four wheels that can each drive and steer. Everything that moves the robot goes through this file.
+ *
+ * <p><b>Which library does what:</b>
+ * <ul>
+ *   <li><b>YAGSL</b> reads the settings files in {@code deploy/swerve/base} and sets up the motors and sensors.</li>
+ *   <li><b>YAMS</b> does the driving. It turns "move this way at this speed" into a speed and an angle for each wheel,
+ *   and keeps track of where the robot is.</li>
+ *   <li><b>PathPlanner</b> follows the paths we draw, and plans the X button's path.</li>
+ * </ul>
+ * This file mostly passes requests on to them, so many methods are one line.
+ *
+ * <p><b>How it links up:</b> RobotContainer makes this. The sticks, the buttons, the autos and the cameras all use it. Only
+ * one command can have it at a time, so two things can never drive the robot at once.
+ *
+ * <p><b>Words you need:</b> a <b>pose</b> is where the robot is (x and y in meters) and which way it faces.
+ * <b>Odometry</b> is working that out from how far the wheels have turned and what the gyro says. It drifts a little over
+ * time, which is why the cameras correct it. <b>Field relative</b> means "forward" is always the same way on the field,
+ * whichever way the robot is facing.
+ */
 public class SwerveDriveSubsystem extends SubsystemBase
 {
 
   /**
    * Constraints used when pathfinding to a point with PathPlanner, matching the defaults configured in the
    * PathPlanner GUI settings.
+   *
+   * <p>In order: top speed (m/s), how fast it speeds up (m/s each second), top turning speed (degrees/s), and how fast the
+   * turning speeds up. These are only for the X button. Each auto path has its own limits, set in PathPlanner.
    */
   private static final PathConstraints PATHFINDING_CONSTRAINTS = new PathConstraints(
       MetersPerSecond.of(3.0), MetersPerSecondPerSecond.of(3.0),
       DegreesPerSecond.of(540), DegreesPerSecondPerSecond.of(720));
 
+  // The YAMS swerve that does the real work.
   private SwerveDrive                   drive;
+  // The sensor that knows which way the robot is turned.
   private Pigeon2                       gyro;
 
+  /**
+   * Sets up the whole swerve. Runs once, when the code starts. If a settings file is missing or has a typo, it fails here.
+   */
   public SwerveDriveSubsystem()
   {
+    // PIDController(P, I, D) is how the robot gets to a target. P is the main one: the further away it is, the harder it
+    // pushes. Too low is slow and stops short. Too high overshoots and shakes. The translation one is for the Y button.
+    // The rotation one is for Y and for pointing with the right stick after pressing A. PathPlanner has its own, below.
+    //
+    // The starting pose is only a guess until an auto or the cameras correct it: 3 m, 3 m, facing the red alliance wall.
+    // Telemetry is what we can watch on a dashboard. HIGH sends the most.
     var cfg = new SwerveDriveConfig()
         .withStartingPose(new Pose2d(3, 3, Rotation2d.ZERO))
         .withSubsystem(this)
         .withTranslationController(new PIDController(4, 0, 0))
         // YAMS stops any module asked for less than 0.1 m/s (its default module velocity deadband), so a weak
         // rotation gain leaves heading control and driveToPoseYAMS short of their target. At kP = 3 that dead zone
-        // is under 4.5 degrees.
+        // is about 5 degrees, with the wheels 10 inches forward and 10 inches out from the middle.
         .withRotationController(new PIDController(3, 0, 0))
         .withTelemetry("swerve", TelemetryVerbosity.HIGH);
 
+    // The files in src/main/deploy get copied onto the robot, and this finds them there. CODE GUIDE.md explains each one.
     File swerveDirectory = new File(Filesystem.getDeployDirectory(), "swerve/base");
     drive = SwerveParser.createSwerveDrive(swerveDirectory, cfg);
     // The gyro YAGSL created, for reading the Pigeon2 directly.
@@ -85,6 +120,12 @@ public class SwerveDriveSubsystem extends SubsystemBase
   /**
    * Configure {@link AutoBuilder} to {@link SwerveDrive} so that {@link Command}s built from PathPlanner paths and
    * autos can drive this subsystem.
+   *
+   * <p>In order, PathPlanner is told: where the robot is, how to say "you are here", how fast it's going, how to drive it,
+   * how to correct itself when it's off the path, our robot's size and weight (from deploy/pathplanner/settings.json, which
+   * the PathPlanner app writes), whether to flip paths for the red alliance, and that it needs this subsystem.
+   *
+   * <p>We draw every path for the blue alliance. PathPlanner flips it when we're on red.
    */
   private void configurePathPlanner()
   {
@@ -94,6 +135,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
       config = RobotConfig.fromGUISettings();
     } catch (IOException | ParseException e)
     {
+      // Stop here with a clear message. Without these settings, no auto could run.
       throw new RuntimeException("Failed to load PathPlanner GUI settings", e);
     }
 
@@ -112,7 +154,9 @@ public class SwerveDriveSubsystem extends SubsystemBase
   /**
    * Drive to the given pose with PathPlanner's on-the-fly pathfinding, which plans a path around the field's obstacles
    * (from {@code deploy/pathplanner/navgrid.json}) and follows it with the {@link PPHolonomicDriveController}
-   * configured in {@link #configurePathPlanner()}. The robot comes to a stop at the pose.
+   * configured in {@link #configurePathPlanner()}. The robot comes to a stop at the pose. This is the X button.
+   *
+   * <p>The pose isn't flipped for the red alliance. AutoBuilder.pathfindToPoseFlipped() is the one that does that.
    *
    * @param pose {@link Pose2d} to drive to. Field relative, blue-origin where 0deg is facing towards RED alliance.
    * @return {@link Command} that pathfinds to the pose, ending when it arrives.
@@ -125,7 +169,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
   /**
    * Drive straight to the given pose with YAMS' {@link SwerveDrive#driveToPose(Pose2d)}, using the translation and
    * rotation PID controllers from the {@link SwerveDriveConfig}. No path planning, so nothing steers it around
-   * obstacles; it runs until canceled.
+   * obstacles; it runs until canceled. This is the Y button. It isn't flipped for the red alliance either.
    *
    * @param pose {@link Pose2d} to drive to. Field relative, blue-origin where 0deg is facing towards RED alliance.
    * @return {@link Command} that drives to the pose.
@@ -159,7 +203,10 @@ public class SwerveDriveSubsystem extends SubsystemBase
 
   /**
    * Zero the odometry heading, so the way the robot faces becomes field-relative "forward" (0deg, red alliance side).
-   * The gyro is not changed.
+   * The gyro is not changed. This is Menu + View.
+   *
+   * <p>0 degrees faces the red alliance wall, whichever alliance we're on. So before using it, turn the robot to face away
+   * from a blue driver, or toward a red one.
    *
    * @return {@link Command} that zeroes the odometry heading.
    */
@@ -168,6 +215,15 @@ public class SwerveDriveSubsystem extends SubsystemBase
     return Commands.runOnce(drive::zeroOdometryHeading, this).withName("Zero Odometry Heading");
   }
 
+  /**
+   * Make a stream that turns stick positions into robot speeds. "Stream" just means it's asked again every loop.
+   * RobotContainer makes one, called driveStream, and adds the deadband and the A button's heading control to it.
+   *
+   * @param x   Away from the driver, from -1 to 1.
+   * @param y   Left, from -1 to 1.
+   * @param rot Turning, from -1 to 1. Plus is counterclockwise.
+   * @return The stream, ready for {@link #driveFieldRelative(SwerveInputStream)}.
+   */
   public SwerveInputStream getAngularVelocityStream(DoubleSupplier x, DoubleSupplier y, DoubleSupplier rot)
   {
     return SwerveInputStream.of(drive, x, y, rot);
@@ -195,6 +251,8 @@ public class SwerveDriveSubsystem extends SubsystemBase
    * still works fine for MegaTag2, and feeding it real roll and pitch could help or hurt the resulting pose
    * depending on your camera mount and how noisy that data is, so don't treat it as free accuracy.
    *
+   * <p>Nothing uses this right now. It came with the example project. MegaTag2 is a Limelight feature.
+   *
    * @return {@link Rotation3d} of the gyro.
    */
   public Rotation3d getGyroRotation3d()
@@ -207,8 +265,9 @@ public class SwerveDriveSubsystem extends SubsystemBase
     return gyro.getRotation3d();
   }
 
-  // getGyroAngularVelocity() returned YALL's AngularVelocity3d for the Limelight subsystem (see disabled-vision/). YALL has no 2027_alpha7
-  // vendordep yet, so it is commented out until it does.
+  // Switched off: this was for a Limelight camera in the YAGSL example project, and we don't have that code. The four cameras
+  // we do use don't need it. It's kept in case we add a Limelight, but it can't just be switched back on: YALL 1.0.0, the
+  // version we have, no longer has AngularVelocity3d.
 //  /**
 //   * Get the robot's full 3 axis angular velocity (roll, pitch, and yaw rates), read directly off the raw
 //   * {@link Pigeon2} device obtained via {@link SwerveDrive#getGyro()}. As with
@@ -251,7 +310,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
   /**
    * Get the {@link Field2d} used to display the robot's pose, so callers (e.g. vision subsystems) can publish
    * additional {@link org.wpilib.smartdashboard.FieldObject2d}s onto the same field widget instead of
-   * creating their own.
+   * creating their own. Nothing uses this right now.
    *
    * @return {@link Field2d} of the drive.
    */
@@ -261,8 +320,8 @@ public class SwerveDriveSubsystem extends SubsystemBase
   }
 
   /**
-   * Fuse a vision-derived pose measurement, e.g. from {@link first.robot.subsystems.vision.LimelightVisionSubsystem}, into the
-   * drive's pose estimator.
+   * Fuse a vision-derived pose measurement, e.g. from a camera, into the drive's pose estimator. Nothing uses this right
+   * now. Our cameras go through {@link #createVisionForwardingEstimator()} instead.
    *
    * @param visionPose        Vision-measured {@link Pose2d}, field relative, blue-origin.
    * @param timestampSeconds  Timestamp the measurement was taken at, matching {@link org.wpilib.system.Timer#getTimestamp()}.
@@ -274,7 +333,10 @@ public class SwerveDriveSubsystem extends SubsystemBase
 
   /**
    * Drive with a field relative {@link SwerveInputStream}. YAMS converts the field relative velocities with the same
-   * heading its heading controller uses (the gyro on a robot, the simulated heading in simulation).
+   * heading its heading controller uses: the one from odometry, {@link #getHeading()}. The cameras correct that heading, so
+   * a camera with the wrong position in the code can also make "forward" drift.
+   *
+   * <p>This is normal driving. Every 20 ms it asks the stream what the sticks want, and tells the wheels.
    *
    * @param stream Field relative {@link SwerveInputStream}.
    * @return {@link Command} that drives with the stream.
@@ -286,8 +348,12 @@ public class SwerveDriveSubsystem extends SubsystemBase
 
   /**
    * Create a {@link Command} that runs a full SysId characterization routine (quasistatic and dynamic, forward and
-   * reverse) on a single swerve module's drive motor. The module's azimuth is held pointed straight ahead for the
-   * duration of the test so only the drive motor is characterized.
+   * reverse) on a single swerve module's azimuth motor, the one that steers. It points the wheel straight ahead, then turns
+   * it with more and more voltage to measure how the motor behaves. The drive motor isn't tested: driveMotor below is
+   * looked up but never used.
+   *
+   * <p>No button or opmode uses this right now. <b>It moves the wheels</b>, so if you add one, test it with the robot on
+   * blocks and someone ready to disable it.
    *
    * @param moduleName Name of the module to test, e.g. "frontleft", "frontright", "backleft", or "backright".
    * @return {@link Command} that runs the full SysId routine on the given module.
@@ -299,6 +365,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
     SmartMotorController driveMotor   = module.getDriveMotorController();
     SmartMotorController azimuthMotor = module.getAzimuthMotorController();
 
+    // Slow test: add 1 volt every second. Fast test: jump to 7 volts. Give up after 10 seconds.
     SysIdRoutine routine = new SysIdRoutine(
         new SysIdRoutine.Config(Volts.of(1).per(Second), Volts.of(7), Seconds.of(10)),
         new SysIdRoutine.Mechanism(
@@ -312,6 +379,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
         )
     );
 
+    // andThen() chains commands: each one starts when the one before it ends.
     return Commands.runOnce(() -> azimuthMotor.setPosition(Rotation2d.ZERO.getMeasure()))
                    .andThen(routine.quasistatic(SysIdRoutine.Direction.FORWARD))
                    .andThen(Commands.waitSeconds(1))
@@ -323,10 +391,26 @@ public class SwerveDriveSubsystem extends SubsystemBase
                    .withName("SysId " + moduleName + " Azimuth");
   }
 
+  /**
+   * The same as {@link #addVisionMeasurement(Pose2d, double)}, plus how much to trust it. Nothing uses this right now.
+   *
+   * @param pose             Where the camera thinks the robot is.
+   * @param timestampSeconds When the picture was taken.
+   * @param stdDevs          How unsure we are about x, y and the heading. Bigger numbers mean "trust it less".
+   */
   public void addVisionMeasurement(Pose2d pose, double timestampSeconds, Matrix<N3, N1> stdDevs) {
     drive.addVisionMeasurement(pose, timestampSeconds, stdDevs);
   }
 
+  /**
+   * The link between the cameras and the swerve. The camera library, YALL, only knows how to talk to a WPILib pose
+   * estimator, but the swerve keeps its real one hidden inside {@code drive}. So this makes a stand-in: it looks like a pose
+   * estimator, but anything the cameras tell it goes straight to the real one.
+   *
+   * <p>Only use it for passing camera measurements on. Its own position is never updated, so don't read a pose from it.
+   *
+   * @return The stand-in. RobotContainer hands it to PhotonVisionSubsystem.
+   */
   public SwerveDrivePoseEstimator createVisionForwardingEstimator() {
   return new SwerveDrivePoseEstimator(
       drive.getKinematics(),
@@ -338,6 +422,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
         Pose2d visionRobotPoseMeters,
         double timestampSeconds,
         Matrix<N3, N1> visionMeasurementStdDevs) {
+      // The real pose estimator, the one the sticks and the autos use.
       drive.addVisionMeasurement(
           visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
     }
@@ -345,28 +430,44 @@ public class SwerveDriveSubsystem extends SubsystemBase
 }
 
 
+  /**
+   * Simulation only: where the pretend robot really is. {@link #getPose()} is where the code <i>thinks</i> it is. The
+   * pretend cameras need the real one.
+   */
   public Pose2d getSimPose() {
     return drive.getSimPose();
   }
 
 
+  /**
+   * Runs every 20 ms, in every mode. The CommandScheduler calls it.
+   *
+   * <p><b>Don't remove this line.</b> It sounds like it only sends numbers to the dashboard, but it's also what updates the
+   * robot's position from the wheels and the gyro. Without it, the robot would lose track of where it is.
+   */
   @Override
   public void periodic()
   {
     drive.updateTelemetry();
   }
 
+  /** Simulation only: work out how far the pretend motors have moved the pretend robot. */
   @Override
   public void simulationPeriodic()
   {
     drive.simIterate();
   }
 
+  /**
+   * Make a second, separate position estimate. Nothing uses this or {@link #updatePoseEstimator} right now. Together they
+   * would let us compare the cameras' answer with the wheels' answer.
+   */
   public SwerveDrivePoseEstimator createPoseEstimator()
   {
     return new SwerveDrivePoseEstimator(drive.getKinematics(), gyro.getRotation2d(), drive.getModulePositions(), drive.getConfig().getInitialPose());
   }
 
+  /** Update an estimate made by {@link #createPoseEstimator()}. It would have to be called every loop. */
   public void updatePoseEstimator(SwerveDrivePoseEstimator visionPoseEstimator)
   {
     visionPoseEstimator.update(gyro.getRotation2d(), drive.getModulePositions());

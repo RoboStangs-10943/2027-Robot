@@ -22,6 +22,12 @@ import org.wpilib.simulation.XboxControllerSim;
 /**
  * Starts the whole robot in simulation, plays the part of the Driver Station, and checks which command has the drive in
  * each opmode. The commands are recognised by the names they are given in the code.
+ *
+ * <p>If you rename a command or an opmode, change the name here too, or a test will fail. If a test fails after another
+ * kind of change, the message says which part of the robot didn't act as planned.
+ *
+ * <p>These tests check who is driving. They can't tell if the gear ratios, motor directions or camera positions are right.
+ * Only the real robot can.
  */
 class OpModeTest
 {
@@ -69,6 +75,7 @@ class OpModeTest
     loops(5);
   }
 
+  /** Let the robot code run this many times. Each loop is 20 ms of pretend time, so the tests go faster than real life. */
   private static void loops(int count)
   {
     for (int i = 0; i < count; i++)

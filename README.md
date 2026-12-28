@@ -12,8 +12,8 @@ The code drives a **swerve** robot. Each of the four wheels can steer by itself,
 it turns. So far it only drives. There's no code yet for picking up or scoring game pieces, because the 2027 game comes out
 on January 9, 2027.
 
-- **Driving:** one Xbox controller drives the robot. Pushing the stick away from you always drives away from you, whichever
-  way the robot is facing.
+- **Driving:** one Xbox controller drives the robot. Pushing the stick away from you drives away from you, whichever way the
+  robot is facing. (There are [known problems on the red alliance](<CODE GUIDE.md#known-problems>).)
 - **Autonomous:** the robot can follow paths drawn in PathPlanner without a driver.
 - **Cameras:** four cameras look for AprilTags (square markers on the field) to help the robot work out where it is.
 
@@ -35,13 +35,16 @@ New autos made in PathPlanner show up in the list by themselves after the next d
 | Left stick | Move |
 | Right stick | Turn |
 | A | Switch how the right stick turns the robot: spin it, or point it the way it should face |
-| X (hold) | Drive to a set point on the field, planning a path around obstacles |
+| X (hold) | Drive to a set point on the field, planning a path around obstacles. The point is measured from the blue end |
 | Y (hold) | Drive straight to the same point. It doesn't steer around anything |
-| Menu + View | Set the way the robot is facing now as "away from the driver" |
+| Menu + View | Reset which way is forward. First turn the robot to face away from you on blue, or toward you on red |
 
 **X and Y move the robot by themselves**, so keep everyone clear.
 
 ## Where things are
+
+**New to the code? Read [`CODE GUIDE.md`](<CODE GUIDE.md>).** It explains what every file does, how they link up, where to
+change things and where to look when something doesn't work. The code files also have notes inside them.
 
 | Folder or file | What's in it |
 |---|---|

@@ -23,6 +23,7 @@ public class LiveTuning extends CommandOpMode
   public void start()
   {
     super.start();
+    // Take the swerve and hold it, so nothing else drives. The tuning command from the dashboard then takes over from this.
     CommandScheduler.getInstance().schedule(container.liveTuningCommand());
   }
 }

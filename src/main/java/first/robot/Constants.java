@@ -18,11 +18,19 @@ import org.wpilib.math.util.Units;
 public final class Constants
 {
 
-  public static final double ROBOT_MASS = (148 - 20.3) * 0.453592; // 32lbs * kg per pound
+  // CAREFUL: only WHEEL_LOCK_TIME is used anywhere right now, and even that one has no effect (see Robot.java). The rest
+  // came with the YAGSL example project we started from. Changing them does NOT change the robot. The real numbers are in:
+  //  - top speed and stick deadband:  driveStream in RobotContainer.java
+  //  - gear ratios, wheel size, IDs:  src/main/deploy/swerve/base/
+  //  - weight, for autos:             src/main/deploy/pathplanner/settings.json
+
+  // Not used. 148 lb minus 20.3 lb, turned into kilograms (0.453592 kg in a pound). That's about 57.9 kg.
+  public static final double ROBOT_MASS = (148 - 20.3) * 0.453592;
 //  public static final Matter CHASSIS    = new Matter(new Translation3d(0, 0, Units.inchesToMeters(8)), ROBOT_MASS);
+  // Not used. The "sprk max" is a REV motor controller, and our swerve uses Kraken motors instead.
   public static final double LOOP_TIME  = 0.13; //s, 20ms + 110ms sprk max velocity lag
+  // Not used. 14.5 feet per second is about 4.4 meters per second.
   public static final double MAX_SPEED  = Units.feetToMeters(14.5);
-  // Maximum speed of the robot in meters per second, used to limit acceleration.
 
 //  public static final class AutonConstants
 //  {
@@ -34,14 +42,16 @@ public final class Constants
   public static final class DrivebaseConstants
   {
 
-    // Hold time on motor brakes when disabled
+    // Meant to be how long the motors keep braking after the robot is disabled. Robot.java times it, but nothing happens
+    // when the time is up, so changing this number does nothing yet.
     public static final double WHEEL_LOCK_TIME = 10; // seconds
   }
 
   public static class OperatorConstants
   {
 
-    // Joystick Deadband
+    // Joystick Deadband: how far a stick has to move before it counts, so a stick that doesn't sit exactly in the
+    // middle can't make the robot creep. Not used: the real one is withDeadband(0.05) in RobotContainer.java.
     public static final double DEADBAND        = 0.1;
     public static final double LEFT_Y_DEADBAND = 0.1;
     public static final double RIGHT_X_DEADBAND = 0.1;
