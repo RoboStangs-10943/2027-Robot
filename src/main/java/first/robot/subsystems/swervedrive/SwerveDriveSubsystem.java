@@ -86,6 +86,8 @@ public class SwerveDriveSubsystem extends SubsystemBase
   private SwerveDrive                   drive;
   // The sensor that knows which way the robot is turned.
   private Pigeon2                       gyro;
+  // Keeps "forward" pointing away from the driver on both alliances.
+  private final ForwardDirection        forward = new ForwardDirection();
 
   /**
    * Sets up the whole swerve. Runs once, when the code starts. If a settings file is missing or has a typo, it fails here.
@@ -96,7 +98,8 @@ public class SwerveDriveSubsystem extends SubsystemBase
     // pushes. Too low is slow and stops short. Too high overshoots and shakes. The translation one is for the Y button.
     // The rotation one is for Y and for pointing with the right stick after pressing A. PathPlanner has its own, below.
     //
-    // The starting pose is only a guess until an auto or the cameras correct it: 3 m, 3 m, facing the red alliance wall.
+    // The starting pose is only a guess until an auto or the cameras correct it: 3 m, 3 m, facing away from a blue driver.
+    // If we turn out to be on red, periodic() turns the heading around, so it means "away from the driver" there too.
     // Telemetry is what we can watch on a dashboard. HIGH sends the most.
     var cfg = new SwerveDriveConfig()
         .withStartingPose(new Pose2d(3, 3, Rotation2d.ZERO))
@@ -141,7 +144,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
 
     AutoBuilder.configure(
         drive::getPose,
-        drive::resetOdometry,
+        this::resetOdometry,
         drive::getRobotRelativeSpeed,
         (speeds, feedforwards) -> drive.setRobotRelativeChassisSpeeds(speeds, feedforwards.linearForces()),
         new PPHolonomicDriveController(new PIDConstants(5.0, 0.0, 0.0), new PIDConstants(5.0, 0.0, 0.0)),
@@ -202,17 +205,22 @@ public class SwerveDriveSubsystem extends SubsystemBase
   }
 
   /**
-   * Zero the odometry heading, so the way the robot faces becomes field-relative "forward" (0deg, red alliance side).
-   * The gyro is not changed. This is Menu + View.
+   * Tell the robot "you're facing away from the driver right now", so the way it faces becomes "forward" on the sticks. This
+   * is Menu + View, and it's the backup if a camera breaks. It works the same on both alliances: the heading becomes 0
+   * degrees on blue and 180 degrees on red. The gyro is not changed, and neither is where the robot is on the field.
    *
-   * <p>0 degrees faces the red alliance wall, whichever alliance we're on. So before using it, turn the robot to face away
-   * from a blue driver, or toward a red one.
-   *
-   * @return {@link Command} that zeroes the odometry heading.
+   * @return {@link Command} that resets the heading.
    */
-  public Command zeroOdometryHeading()
+  public Command resetForward()
   {
-    return Commands.runOnce(drive::zeroOdometryHeading, this).withName("Zero Odometry Heading");
+    return Commands.runOnce(() -> setHeading(forward.facingAwayFromDriver(MatchState.getAlliance())), this)
+                   .withName("Reset Forward");
+  }
+
+  /** Change which way the robot thinks it faces, and keep where it thinks it is. */
+  private void setHeading(Rotation2d heading)
+  {
+    drive.resetOdometry(new Pose2d(drive.getPose().getTranslation(), heading));
   }
 
   /**
@@ -298,12 +306,14 @@ public class SwerveDriveSubsystem extends SubsystemBase
   }
 
   /**
-   * Reset the pose estimator (and, in simulation, the ground truth pose) to the given pose.
+   * Reset the pose estimator (and, in simulation, the ground truth pose) to the given pose. PathPlanner uses this at the
+   * start of an auto. It means "this is really where the robot is", so the alliance won't change the heading after it.
    *
    * @param pose Pose to reset to. Field relative, blue-origin.
    */
   public void resetOdometry(Pose2d pose)
   {
+    forward.setFromField();
     drive.resetOdometry(pose);
   }
 
@@ -425,6 +435,8 @@ public class SwerveDriveSubsystem extends SubsystemBase
       // The real pose estimator, the one the sticks and the autos use.
       drive.addVisionMeasurement(
           visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
+      // Once a camera has settled which way we face, the alliance mustn't change it.
+      forward.cameraMeasured(visionRobotPoseMeters.getRotation(), getHeading());
     }
   };
 }
@@ -442,13 +454,17 @@ public class SwerveDriveSubsystem extends SubsystemBase
   /**
    * Runs every 20 ms, in every mode. The CommandScheduler calls it.
    *
-   * <p><b>Don't remove this line.</b> It sounds like it only sends numbers to the dashboard, but it's also what updates the
-   * robot's position from the wheels and the gyro. Without it, the robot would lose track of where it is.
+   * <p><b>Don't remove updateTelemetry().</b> It sounds like it only sends numbers to the dashboard, but it's also what
+   * updates the robot's position from the wheels and the gyro. Without it, the robot would lose track of where it is.
+   *
+   * <p>The second line fixes "forward" when the Driver Station says we're on the other alliance, unless an auto or a camera
+   * already knows the real heading. The rules are in ForwardDirection.java.
    */
   @Override
   public void periodic()
   {
     drive.updateTelemetry();
+    forward.checkAlliance(MatchState.getAlliance(), getHeading()).ifPresent(this::setHeading);
   }
 
   /** Simulation only: work out how far the pretend motors have moved the pretend robot. */

@@ -12,9 +12,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
+import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.hardware.hal.OpModeOption;
 import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
 import org.wpilib.simulation.XboxControllerSim;
@@ -183,6 +186,55 @@ class OpModeTest
       assertEquals("Hold Still", driveCommand(), "the robot stands still after the auto");
       driverStation(RobotMode.AUTONOMOUS, autoName, false);
     }
+  }
+
+  /** How many degrees the robot's heading is away from this one. The pretend cameras can nudge it, so allow for that. */
+  private static double degreesAwayFrom(double degrees)
+  {
+    return Math.abs(robot.getContainer().getSwerve().getHeading().minus(Rotation2d.fromDegrees(degrees)).getDegrees());
+  }
+
+  @Test
+  void menuAndViewResetForwardOnBothAlliances()
+  {
+    for (AllianceStationID station : new AllianceStationID[] {AllianceStationID.RED_1, AllianceStationID.BLUE_1})
+    {
+      DriverStationSim.setAllianceStationId(station);
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", true);
+      robot.getContainer().getSwerve().resetOdometry(new Pose2d(5, 4, Rotation2d.fromDegrees(77)));
+      controller.setMenuButton(true);
+      controller.setViewButton(true);
+      controller.notifyNewData();
+      DriverStationSim.notifyNewData();
+      loops(3);
+      controller.setMenuButton(false);
+      controller.setViewButton(false);
+      controller.notifyNewData();
+      DriverStationSim.notifyNewData();
+      loops(3);
+      assertTrue(degreesAwayFrom(station == AllianceStationID.RED_1 ? 180 : 0) < 45, "away from the driver on " + station);
+      assertEquals("Drive Field Relative", driveCommand(), "the sticks come back afterwards");
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", false);
+    }
+  }
+
+  @Test
+  void teleopKeepsTheHeadingFromAnAuto()
+  {
+    DriverStationSim.setAllianceStationId(AllianceStationID.RED_1);
+    for (String autoName : robot.getContainer().getAutoNames())
+    {
+      driverStation(RobotMode.AUTONOMOUS, autoName, false);
+      driverStation(RobotMode.AUTONOMOUS, autoName, true);
+      loops(20);
+      driverStation(RobotMode.AUTONOMOUS, autoName, false);
+      loops(20);
+      double afterAuto = robot.getContainer().getSwerve().getHeading().getDegrees();
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", true);
+      assertTrue(degreesAwayFrom(afterAuto) < 45, "teleop changed the heading that " + autoName + " left");
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", false);
+    }
+    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
   }
 
   @Test
