@@ -3,9 +3,13 @@ package first.robot.subsystems.swervedrive;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
@@ -23,26 +27,42 @@ import org.wpilib.system.Timer;
  * Checks on the whole drive, in simulation, that pushing the left stick forward means away from the driver on both
  * alliances. It uses the swerve without the cameras, because the pretend cameras would find the real heading by themselves.
  */
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class RedAllianceTest
 {
 
-  private SwerveDriveSubsystem swerve;
+  // Each motor can only be made once in a program, so every test here shares one swerve.
+  private static SwerveDriveSubsystem swerve;
+  /** False until the first test has used the swerve exactly as it is when the code starts. */
+  private static boolean              used = false;
 
-  @BeforeEach
-  void startCode()
+  @BeforeAll
+  static void startCode()
   {
     HAL.initialize();
     SimHooks.pauseTiming();
-    CommandScheduler.getInstance().cancelAll();
-    CommandScheduler.getInstance().unregisterAllSubsystems();
     DriverStationSim.resetData();
-    alliance(AllianceStationID.UNKNOWN, false);
     swerve = new SwerveDriveSubsystem();
-    loops(5);
   }
 
-  @AfterEach
-  void stopCode()
+  /** Before each test: no alliance yet, and a heading that only means "away from the driver", like when the code starts. */
+  @BeforeEach
+  void backToTheStart()
+  {
+    if (used)
+    {
+      swerve.resetOdometry(new Pose2d(3, 3, Rotation2d.ZERO));
+      alliance(AllianceStationID.BLUE_1, true);
+      CommandScheduler.getInstance().schedule(swerve.resetForward());
+      loops(2);
+    }
+    used = true;
+    alliance(AllianceStationID.UNKNOWN, false);
+    assertHeading(0, "the start of every test");
+  }
+
+  @AfterAll
+  static void stopCode()
   {
     CommandScheduler.getInstance().cancelAll();
     CommandScheduler.getInstance().unregisterAllSubsystems();
@@ -59,10 +79,7 @@ class RedAllianceTest
     DriverStationSim.setRobotMode(RobotMode.TELEOPERATED);
     DriverStationSim.setEnabled(enabled);
     DriverStationSim.notifyNewData();
-    if (swerve != null)
-    {
-      loops(5);
-    }
+    loops(5);
   }
 
   private static void loops(int count)
@@ -109,7 +126,9 @@ class RedAllianceTest
     assertStickForwardDrivesForward(AllianceStationID.BLUE_1);
   }
 
+  // This one goes first, so it checks a real start-up and not backToTheStart().
   @Test
+  @Order(1)
   void startUpOnRed()
   {
     alliance(AllianceStationID.RED_1, false);
