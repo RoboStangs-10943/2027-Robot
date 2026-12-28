@@ -1,0 +1,37 @@
+# The automatic build check.
+#
+# When a change is uploaded for main, GitHub builds the robot code on its own computer and runs our tests. A green tick means
+# it builds and the tests pass. A red cross means something is broken: click it to see what.
+#
+# It only checks. It can't change our code, and it can't put anything on the robot. A green tick doesn't mean it's safe to
+# drive either, so still test on blocks with someone ready to disable the robot.
+#
+# From WPILib's own instructions, read on December 28, 2026:
+# https://docs.wpilib.org/en/latest/docs/software/advanced-gradlerio/robot-code-ci.html
+name: Build check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# It's only allowed to read the code.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test the robot code
+    runs-on: ubuntu-latest
+    # A ready-made computer from WPILib, with the tools for the Systemcore.
+    container: wpilib/systemcore-cross-debian:trixie
+    steps:
+      # Get a copy of our code.
+      - uses: actions/checkout@v7
+      # Tell Git this folder is safe to use.
+      - run: git config --global --add safe.directory $GITHUB_WORKSPACE
+      # Allow the build program to run.
+      - run: chmod +x gradlew
+      # Build everything and run the tests.
+      - run: ./gradlew build

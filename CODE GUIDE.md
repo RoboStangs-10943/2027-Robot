@@ -125,6 +125,7 @@ came from:
 | [`OpModeTest.java`](src/test/java/first/robot/OpModeTest.java) | Pretends to be the Driver Station and checks what drives the robot in each mode |
 | [`ForwardDirectionTest.java`](src/test/java/first/robot/subsystems/swervedrive/ForwardDirectionTest.java) and [`RedAllianceTest.java`](src/test/java/first/robot/subsystems/swervedrive/RedAllianceTest.java) | Check that "forward" is right on blue and on red |
 | [`RobotContainerTest.java`](src/test/java/first/robot/RobotContainerTest.java) | Builds the whole robot in simulation, so a typo in a settings file fails on a computer and not on the robot |
+| [`.github/workflows/build.yml`](.github/workflows/build.yml) | The automatic check. GitHub builds the code and runs the tests on every pull request for `main`: green tick or red cross |
 | [`build.gradle`](build.gradle) | How the code is built, and which WPILib version it uses |
 | [`vendordeps/`](vendordeps) | One file for each outside library, with its version |
 | [`.wpilib/wpilib_preferences.json`](.wpilib/wpilib_preferences.json) | Our team number, so deploying finds the right robot |
