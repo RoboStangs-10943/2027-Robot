@@ -57,7 +57,8 @@ flowchart TD
 
 This happens 50 times a second, in every mode. It's the `CommandScheduler` line in `Robot.robotPeriodic()`.
 
-1. The swerve updates where it thinks the robot is, from the wheels and the gyro.
+1. The swerve updates where it thinks the robot is, from the wheels and the gyro. If the alliance has just arrived or changed,
+   it also makes sure ["forward"](#which-way-is-forward) is still away from the driver.
 2. The cameras correct that, if they can see an AprilTag.
 3. Whichever command has the swerve runs once: the sticks, a button, an auto, or standing still.
 
@@ -81,6 +82,20 @@ flowchart LR
    all four by the same amount, so the robot still goes the right way.
 4. The **motors** do it, using the gains in the swerve settings to get to the right speed and angle.
 
+### Which way is forward?
+
+On the field, 0 degrees always faces the **red** wall. So a robot facing away from its driver is at 0 degrees on blue, but at
+180 degrees on red. The code doesn't know the alliance when it starts, so
+[`ForwardDirection.java`](src/main/java/first/robot/subsystems/swervedrive/ForwardDirection.java) remembers where the heading
+came from:
+
+| Where the heading came from | What it means | If the alliance arrives late, or changes |
+|---|---|---|
+| The start of the code | "Facing away from the driver". It's a guess, so **start the code with the robot facing away from the driver** | It turns around to match |
+| Menu + View | "Facing away from the driver right now" | It turns around to match |
+| An auto | The real direction on the field | It stays |
+| A camera that has settled the heading | The real direction on the field | It stays |
+
 ## What each file does
 
 ### Robot code, in `src/main/java/first`
@@ -97,6 +112,7 @@ flowchart LR
 | [`PathPlannerAutoMode.java`](src/main/java/first/robot/opmodes/PathPlannerAutoMode.java) | Runs one PathPlanner auto | Added by `Robot`. Loads the auto with `buildAuto()` in `RobotContainer` |
 | [`LiveTuning.java`](src/main/java/first/robot/opmodes/LiveTuning.java) | Keeps the swerve free, so it can be tuned from a dashboard | `liveTuningCommand()` in `RobotContainer` |
 | [`SwerveDriveSubsystem.java`](src/main/java/first/robot/subsystems/swervedrive/SwerveDriveSubsystem.java) | Everything that moves the robot, and where the robot is | Reads `deploy/swerve` and `deploy/pathplanner`. Used by the sticks, buttons, autos and cameras |
+| [`ForwardDirection.java`](src/main/java/first/robot/subsystems/swervedrive/ForwardDirection.java) | The rules that keep "forward" pointing away from the driver on both alliances | Used by `SwerveDriveSubsystem` |
 | [`PhotonVisionSubsystem.java`](src/main/java/first/robot/subsystems/vision/PhotonVisionSubsystem.java) | The four cameras: their names and where they are on the robot | Sends what it sees to the swerve |
 | [`RobotConfig.java`](src/main/java/com/pathplanner/lib/config/RobotConfig.java) | **Not our code. Leave it alone.** A copy of one PathPlanner file with a bug fixed. The note at its top says when it can be deleted | Used in place of PathPlanner's own |
 
@@ -107,6 +123,7 @@ flowchart LR
 | [`src/main/deploy/swerve/`](src/main/deploy/swerve) | The swerve settings. See [below](#swerve-settings) |
 | [`src/main/deploy/pathplanner/`](src/main/deploy/pathplanner) | Autos, paths and PathPlanner's settings. See [Autos](#autos) |
 | [`OpModeTest.java`](src/test/java/first/robot/OpModeTest.java) | Pretends to be the Driver Station and checks what drives the robot in each mode |
+| [`ForwardDirectionTest.java`](src/test/java/first/robot/subsystems/swervedrive/ForwardDirectionTest.java) and [`RedAllianceTest.java`](src/test/java/first/robot/subsystems/swervedrive/RedAllianceTest.java) | Check that "forward" is right on blue and on red |
 | [`RobotContainerTest.java`](src/test/java/first/robot/RobotContainerTest.java) | Builds the whole robot in simulation, so a typo in a settings file fails on a computer and not on the robot |
 | [`build.gradle`](build.gradle) | How the code is built, and which WPILib version it uses |
 | [`vendordeps/`](vendordeps) | One file for each outside library, with its version |
@@ -250,8 +267,8 @@ Look here first.
 | **One wheel points the wrong way** | That module's `absoluteEncoderOffset` |
 | **One wheel rolls or steers backward** | `inverted` in that module's file |
 | **A motor doesn't move at all** | Does its CAN ID in Phoenix Tuner X match the module's file? Is it on the right CAN bus? |
-| **Forward isn't forward any more** | Turn the robot the right way and press Menu + View. If it keeps drifting, check the camera positions, then the gyro |
-| **It drives backward on the red alliance** | See [Known problems](#known-problems) |
+| **Forward isn't forward any more** | Turn the robot to face away from the driver and press Menu + View. If it keeps drifting, check the camera positions, then the gyro |
+| **It drives backward on the red alliance** | Is the alliance color right in the Driver Station? Then use Menu + View. See [Which way is forward?](#which-way-is-forward) |
 | **An auto isn't in the list** | Is its file in `deploy/pathplanner/autos`? Did you deploy after making it? |
 | **An auto ends right away** | The gear ratio, wheel positions or top speed in PathPlanner's `settings.json`. See the [opmode notes](<OPMODES - read me first.md>) |
 | **An auto goes to the wrong place** | Did the robot start where the path starts? Is the alliance color right in the Driver Station? |
@@ -267,22 +284,18 @@ yet.
 
 1. **After pressing A, the right stick points the robot the opposite way.** The version of YAMS we use (2026.12.03) flips the
    left stick on red, but not this one. Version 2026.12.18 flips both.
-2. **Menu + View sets "forward" to the red wall.** On red, that's toward the driver. So turn the robot to face the driver
-   before pressing it, or the left stick will be backward.
-3. **When the code starts, it guesses the robot is facing the red wall.** On red, driving can be backward until an auto runs, a
-   camera sees a tag, or Menu + View is used as above.
-4. **X and Y drive to a spot near the blue end**, even on red.
+2. **X and Y drive to a spot near the blue end**, even on red.
 
 **On both alliances**
 
-5. **These numbers are placeholders:** the gear ratios, wheel positions, CANcoder offsets, camera names and positions, and the
+3. **These numbers are placeholders:** the gear ratios, wheel positions, CANcoder offsets, camera names and positions, and the
    robot's weight.
-6. **The brake timer does nothing.** `WHEEL_LOCK_TIME` was meant to release the brakes after 10 seconds, but that part was never
+4. **The brake timer does nothing.** `WHEEL_LOCK_TIME` was meant to release the brakes after 10 seconds, but that part was never
    written.
-7. **The fields are from old games.** The X button's obstacle map (`navgrid.json`) is the 2025 field, and the simulated cameras
+5. **The fields are from old games.** The X button's obstacle map (`navgrid.json`) is the 2025 field, and the simulated cameras
    use the 2026 one. The 2027 game comes out on January 9, 2027. Everything about where things are on the field has to be
    updated then.
-8. **WPILib has a newer version.** We're on 2027 Alpha 8, and the first beta came out on December 19, 2026. The libraries have
+6. **WPILib has a newer version.** We're on 2027 Alpha 8, and the first beta came out on December 19, 2026. The libraries have
    to move to it together, so plan it. Don't do it the night before an event.
 
 **Not used right now, so don't be confused by them:** in `SwerveDriveSubsystem.java`, `sysIdModule()`, `getGyroRotation3d()`,

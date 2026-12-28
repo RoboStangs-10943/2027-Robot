@@ -157,10 +157,9 @@ public class RobotContainer
     driverXbox.x(buttons).whileTrue(swerve.driveToPose(new Pose2d(Meters.of(3), Meters.of(3), Rotation2d.fromDegrees(180))));
     driverXbox.y(buttons).whileTrue(swerve.driveToPoseYAMS(new Pose2d(Meters.of(3), Meters.of(3), Rotation2d.fromDegrees(180))));
 
-    // Menu + View together: set the heading back to 0 degrees, which means "facing the red alliance wall". On blue, do it
-    // with the robot facing away from the driver. On red, do it with the robot facing TOWARD the driver, or the left stick
-    // will drive backward.
-    driverXbox.menu(buttons).and(driverXbox.view(buttons)).onTrue(swerve.zeroOdometryHeading());
+    // Menu + View together: "the robot is facing away from me right now". Turn the robot that way first. It's the backup for
+    // when "forward" is wrong, for example if a camera breaks. It works the same on both alliances.
+    driverXbox.menu(buttons).and(driverXbox.view(buttons)).onTrue(swerve.resetForward());
   }
 
   /**
