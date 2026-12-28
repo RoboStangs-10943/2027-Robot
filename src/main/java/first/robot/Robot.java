@@ -1,0 +1,125 @@
+// Copyright (c) FIRST and other WPILib contributors.
+// Open Source Software; you can modify and/or share it under the terms of
+// the WPILib BSD license file in the root directory of this project.
+
+package first.robot;
+
+import first.robot.opmodes.PathPlannerAutoMode;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.framework.OpModeRobot;
+import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.system.Timer;
+
+
+
+/**
+ * The VM is configured to automatically run this class, and to call the functions below, as described in the OpModeRobot
+ * documentation. If you change the name of this class or the package after creating this project, you must also update
+ * Main.java.
+ *
+ * <p><b>What changed from the TimedRobot version:</b> autonomousInit(), teleopInit() and utilityInit() are gone. Each of
+ * those jobs is now its own class in the {@code opmodes} folder. OpModeRobot looks through this package when the code
+ * starts and lists every class marked {@code @Autonomous}, {@code @Teleop} or {@code @Utility} in the Driver Station.
+ * What is left here runs in every mode.
+ */
+public class Robot extends OpModeRobot
+{
+
+  private static Robot instance;
+
+  private final RobotContainer m_robotContainer;
+
+  private final Timer disabledTimer;
+
+  /**
+   * This function is run when the robot is first started up and should be used for any initialization code.
+   */
+  public Robot()
+  {
+    instance = this;
+    // Instantiate our RobotContainer.  This creates the swerve, the camera and the controller.
+    m_robotContainer = new RobotContainer();
+
+    // Add one autonomous opmode for each auto made in PathPlanner. These have no class of their own to mark with
+    // @Autonomous, so they are added by name. A new auto shows up here by itself after the next deploy.
+    for (String autoName : m_robotContainer.getAutoNames())
+    {
+      addOpMode(RobotMode.AUTONOMOUS, autoName, "PathPlanner", () -> new PathPlannerAutoMode(this, autoName));
+    }
+    // Send the finished list to the Driver Station.
+    publishOpModes();
+
+    // Create a timer to disable motor brake a few seconds after disable.  This will let the robot stop
+    // immediately when disabled, but then also let it be pushed more
+    disabledTimer = new Timer();
+
+    if (isSimulation())
+    {
+      DriverStationBackend.silenceJoystickConnectionAlert(true);
+    }
+  }
+
+  public static Robot getInstance()
+  {
+    return instance;
+  }
+
+  /**
+   * @return The {@link RobotContainer}, so the opmodes can use the robot's subsystems and commands.
+   */
+  public RobotContainer getContainer()
+  {
+    return m_robotContainer;
+  }
+
+  /**
+   * This function is called every 20 ms, no matter the mode. Use this for items like diagnostics that you want ran
+   * during disabled, autonomous, teleoperated and utility. It also runs when no opmode is selected.
+   */
+  @Override
+  public void robotPeriodic()
+  {
+    // Runs the Scheduler.  This is responsible for polling buttons, adding newly-scheduled
+    // commands, running already-scheduled commands, removing finished or interrupted commands,
+    // and running subsystem periodic() methods.  This must be called from the robot's periodic
+    // block in order for anything in the Command-based framework to work.
+    CommandScheduler.getInstance().run();
+  }
+
+  /**
+   * This function is called once each time the robot enters Disabled mode.
+   */
+  @Override
+  public void disabledInit()
+  {
+    disabledTimer.reset();
+    disabledTimer.start();
+  }
+  
+  @Override
+  public void disabledPeriodic()
+  {
+    if (disabledTimer.hasElapsed(Constants.DrivebaseConstants.WHEEL_LOCK_TIME))
+    {
+      disabledTimer.stop();
+      disabledTimer.reset();
+    }
+  }
+
+  /**
+   * This function is called once when the robot is first started up.
+   */
+  @Override
+  public void simulationInit()
+  {
+  }
+
+  /**
+   * This function is called periodically whilst in simulation.
+   */
+  @Override
+  public void simulationPeriodic()
+  {
+  }
+}
