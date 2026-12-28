@@ -25,6 +25,8 @@ public final class Main
    */
   public static void main(String... args)
   {
+    // STEP 1 of everything. Java starts here, and this line makes our Robot (see robot/Robot.java) and keeps it running.
+    // We never need to change this file. CODE GUIDE.md, in the top folder, shows what happens next.
     RobotBase.startRobot(Robot::new);
   }
 }

@@ -22,14 +22,20 @@ import org.wpilib.system.Timer;
  * those jobs is now its own class in the {@code opmodes} folder. OpModeRobot looks through this package when the code
  * starts and lists every class marked {@code @Autonomous}, {@code @Teleop} or {@code @Utility} in the Driver Station.
  * What is left here runs in every mode.
+ *
+ * <p><b>How it links up:</b> Main.java makes this. This makes {@link RobotContainer}, which makes the swerve, the cameras
+ * and the controller. The opmodes get this Robot handed to them, and use {@link #getContainer()} to reach all of that.
  */
 public class Robot extends OpModeRobot
 {
 
+  // The one Robot there is, for getInstance() below. Nothing uses getInstance() yet.
   private static Robot instance;
 
+  // Owns every part of the robot. The "m_" just means "a variable that belongs to this class".
   private final RobotContainer m_robotContainer;
 
+  // Counts the time since the robot was disabled. See disabledPeriodic().
   private final Timer disabledTimer;
 
   /**
@@ -50,10 +56,11 @@ public class Robot extends OpModeRobot
     // Send the finished list to the Driver Station.
     publishOpModes();
 
-    // Create a timer to disable motor brake a few seconds after disable.  This will let the robot stop
-    // immediately when disabled, but then also let it be pushed more
+    // This timer is from the example project. The idea was to brake when the robot is disabled so it stops quickly, then
+    // let go a few seconds later so people can push it. The "let go" part was never written, so for now it only counts.
     disabledTimer = new Timer();
 
+    // In simulation there's often no controller plugged in, so don't fill the screen with warnings about it.
     if (isSimulation())
     {
       DriverStationBackend.silenceJoystickConnectionAlert(true);
@@ -84,6 +91,9 @@ public class Robot extends OpModeRobot
     // commands, running already-scheduled commands, removing finished or interrupted commands,
     // and running subsystem periodic() methods.  This must be called from the robot's periodic
     // block in order for anything in the Command-based framework to work.
+    //
+    // In plain words: this one line is the heartbeat of the robot. 50 times a second it updates the swerve and the cameras
+    // (their periodic() methods), then runs whichever command has the drive. If it's removed, nothing moves.
     CommandScheduler.getInstance().run();
   }
 
@@ -97,6 +107,11 @@ public class Robot extends OpModeRobot
     disabledTimer.start();
   }
   
+  /**
+   * This function is called every 20 ms while the robot is disabled. It only stops the timer once WHEEL_LOCK_TIME is up.
+   * It doesn't tell the motors anything, so whether the wheels brake or roll freely is up to the motor settings YAGSL
+   * picks: the driving motors roll freely and the steering motors brake.
+   */
   @Override
   public void disabledPeriodic()
   {
@@ -108,7 +123,7 @@ public class Robot extends OpModeRobot
   }
 
   /**
-   * This function is called once when the robot is first started up.
+   * This function is called once when a simulation starts. It's empty because the parts simulate themselves.
    */
   @Override
   public void simulationInit()
@@ -116,7 +131,8 @@ public class Robot extends OpModeRobot
   }
 
   /**
-   * This function is called periodically whilst in simulation.
+   * This function is called periodically whilst in simulation. It's empty because each subsystem has its own
+   * simulationPeriodic(), which the CommandScheduler calls.
    */
   @Override
   public void simulationPeriodic()

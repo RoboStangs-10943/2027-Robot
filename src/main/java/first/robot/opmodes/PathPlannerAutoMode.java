@@ -15,6 +15,7 @@ import org.wpilib.driverstation.DriverStationErrors;
 public class PathPlannerAutoMode extends CommandOpMode
 {
 
+  /** The whole auto, ready to go: every path in it, one after another. */
   private final Command autoCommand;
 
   public PathPlannerAutoMode(Robot robot, String autoName)
@@ -33,6 +34,7 @@ public class PathPlannerAutoMode extends CommandOpMode
     {
       // A broken auto should cost us that auto, not crash the whole robot program.
       DriverStationErrors.reportError("Could not load auto \"" + autoName + "\": " + e.getMessage(), e.getStackTrace());
+      // Commands.none() is a command that does nothing, so the robot just stands still.
       return Commands.none();
     }
   }
@@ -43,6 +45,7 @@ public class PathPlannerAutoMode extends CommandOpMode
     super.start();
     //Print the selected autonomous command upon autonomous init
     System.out.println("Auto selected: " + autoCommand.getName());
+    // Start it. From here the CommandScheduler runs it every 20 ms until it finishes or the robot is disabled.
     CommandScheduler.getInstance().schedule(autoCommand);
   }
 }
