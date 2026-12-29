@@ -9,6 +9,8 @@ import org.wpilib.command2.CommandScheduler;
 import org.wpilib.driverstation.internal.DriverStationBackend;
 import org.wpilib.framework.OpModeRobot;
 import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.networktables.DoublePublisher;
+import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.system.Timer;
 
 
@@ -37,6 +39,10 @@ public class Robot extends OpModeRobot
 
   // Counts the time since the robot was disabled. See disabledPeriodic().
   private final Timer disabledTimer;
+
+  private final DoublePublisher matchTimePub = NetworkTableInstance.getDefault()
+    .getDoubleTopic("/Dashboard/MatchTime")
+    .publish();
 
   /**
    * This function is run when the robot is first started up and should be used for any initialization code.
@@ -95,6 +101,8 @@ public class Robot extends OpModeRobot
     // In plain words: this one line is the heartbeat of the robot. 50 times a second it updates the swerve and the cameras
     // (their periodic() methods), then runs whichever command has the drive. If it's removed, nothing moves.
     CommandScheduler.getInstance().run();
+
+    matchTimePub.set(DriverStationBackend.getMatchTime());
   }
 
   /**
