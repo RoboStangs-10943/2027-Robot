@@ -42,8 +42,9 @@ public abstract class CommandOpMode extends PeriodicOpMode
   }
 
   /**
-   * Check the buttons while disabled too. Commands can't start while disabled, but this way a button that was already
-   * held when the robot gets enabled doesn't count as a new press.
+   * Check the buttons while disabled too. Menu + View works while disabled, so forward can be set before a match. The other
+   * commands can't start while disabled, and a button that was already held when the robot gets enabled doesn't count as a
+   * new press.
    */
   @Override
   public void disabledPeriodic()

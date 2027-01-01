@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import first.robot.subsystems.swervedrive.SwerveDriveSubsystem;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -18,6 +19,9 @@ import org.wpilib.hardware.hal.OpModeOption;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
 import org.wpilib.simulation.XboxControllerSim;
@@ -215,6 +219,74 @@ class OpModeTest
       assertTrue(degreesAwayFrom(station == AllianceStationID.RED_1 ? 180 : 0) < 45, "away from the driver on " + station);
       assertEquals("Drive Field Relative", driveCommand(), "the sticks come back afterwards");
       driverStation(RobotMode.TELEOPERATED, "Normal Driving", false);
+    }
+  }
+
+  /** Before a match the robot is disabled, and that's when Menu + View is needed most. It must not move anything. */
+  @Test
+  void menuAndViewWorkWhileDisabledOnBothAlliances()
+  {
+    SwerveDriveSubsystem swerve = robot.getContainer().getSwerve();
+    for (AllianceStationID station : new AllianceStationID[] {AllianceStationID.RED_1, AllianceStationID.BLUE_1})
+    {
+      DriverStationSim.setAllianceStationId(station);
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", false);
+      double away = station == AllianceStationID.RED_1 ? 180 : 0;
+      swerve.resetOdometry(new Pose2d(5, 4, Rotation2d.fromDegrees(away + 100)));
+      loops(3);
+      assertTrue(degreesAwayFrom(away) > 55, "starts out wrong on " + station);
+
+      startedCommands.clear();
+      controller.setMenuButton(true);
+      controller.setViewButton(true);
+      controller.notifyNewData();
+      DriverStationSim.notifyNewData();
+      for (int i = 0; i < 25; i++)
+      {
+        loops(1);
+        assertWheelsStill("on " + station);
+      }
+      controller.setMenuButton(false);
+      controller.setViewButton(false);
+      controller.notifyNewData();
+      DriverStationSim.notifyNewData();
+      loops(3);
+      assertTrue(degreesAwayFrom(away) < 45, "away from the driver while still disabled on " + station);
+      assertEquals("nothing", driveCommand(), "nothing keeps the drive afterwards");
+      assertEquals(List.of("Reset Forward"), startedCommands, "only the reset ran");
+
+      // The other buttons still do nothing while disabled.
+      startedCommands.clear();
+      pressY(true);
+      pressY(false);
+      assertEquals(List.of(), startedCommands, "Y must do nothing while disabled");
+
+      // Nothing was saved up for later: enabling the robot starts the sticks and nothing else.
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", true);
+      assertEquals("Drive Field Relative", driveCommand());
+      assertWheelsStill("on " + station);
+      driverStation(RobotMode.TELEOPERATED, "Normal Driving", false);
+    }
+  }
+
+  /** No wheel has been told to move, and none of them is rolling or steering. Read from what the swerve sends the dashboard. */
+  private static void assertWheelsStill(String when)
+  {
+    NetworkTable table = NetworkTableInstance.getDefault().getTable("Mechanisms/swerve");
+    SwerveModuleVelocity[] told = table.getStructArrayTopic("states/desired", SwerveModuleVelocity.struct)
+                                       .getEntry(new SwerveModuleVelocity[0]).get();
+    assertEquals(4, told.length, "all four wheels are on the dashboard");
+    for (SwerveModuleVelocity wheel : told)
+    {
+      assertEquals(0, wheel.velocity, 0.001, "told to move " + when);
+    }
+    for (String module : List.of("frontleft", "frontright", "backleft", "backright"))
+    {
+      for (String motor : List.of("drive", "azimuth"))
+      {
+        double speed = table.getEntry("modules/" + module + "/" + motor + "/mechanism/velocity").getDouble(Double.NaN);
+        assertEquals(0, speed, 0.001, module + " " + motor + " is turning " + when);
+      }
     }
   }
 

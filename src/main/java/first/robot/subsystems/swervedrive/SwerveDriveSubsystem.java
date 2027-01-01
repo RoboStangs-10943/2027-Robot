@@ -209,11 +209,16 @@ public class SwerveDriveSubsystem extends SubsystemBase
    * is Menu + View, and it's the backup if a camera breaks. It works the same on both alliances: the heading becomes 0
    * degrees on blue and 180 degrees on red. The gyro is not changed, and neither is where the robot is on the field.
    *
+   * <p>It also works while the robot is disabled, because that's when you line it up before a match. WPILib normally skips
+   * every command while disabled, and ignoringDisable(true) lets this one through. That's safe here because it only changes
+   * a number. <b>Don't add ignoringDisable to a command that moves something.</b>
+   *
    * @return {@link Command} that resets the heading.
    */
   public Command resetForward()
   {
     return Commands.runOnce(() -> setHeading(forward.facingAwayFromDriver(MatchState.getAlliance())), this)
+                   .ignoringDisable(true)
                    .withName("Reset Forward");
   }
 

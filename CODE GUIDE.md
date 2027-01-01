@@ -96,6 +96,9 @@ came from:
 | An auto | The real direction on the field | It stays |
 | A camera that has settled the heading | The real direction on the field | It stays |
 
+**Menu + View also works before the robot is enabled**, as long as Normal Driving is the mode that's picked. It only resets
+which way is forward and doesn't move anything. A, X and Y do nothing until the robot is enabled.
+
 ## What each file does
 
 ### Robot code, in `src/main/java/first`
