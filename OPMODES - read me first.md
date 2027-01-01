@@ -25,7 +25,8 @@ Make a new auto in PathPlanner, deploy, and it appears in the list by itself.
   chooser is gone. The cameras are switched on here (see below).
 - **SwerveDriveSubsystem.java** gained `stop()` and `holdStill()`. Nothing else in it changed.
 - **deploy/pathplanner/settings.json** matches the swerve files (see "PathPlanner settings").
-- **PhotonVisionSubsystem.java, Constants.java, the swerve files and vendordeps/** are exactly Jackson's.
+- **PhotonVisionSubsystem.java, Constants.java, the swerve files and vendordeps/** are exactly Jackson's. (The drive gear
+  ratio in the swerve files changed later, on 31 December. See "The gear ratio".)
 - **src/test/** gained `OpModeTest`, which plays the part of the Driver Station in simulation.
 
 ## The cameras were switched off in the upload
@@ -83,7 +84,7 @@ swerve files. These values in `src/main/deploy/pathplanner/settings.json` match 
 
 | Setting | Original | This copy | Where it comes from |
 |---|---|---|---|
-| `driveGearing` | 5.36 | 7.673684210526316 | `physicalproperties.json`, drive gear ratio |
+| `driveGearing` | 5.36 | 6.821052631578947 | `physicalproperties.json`, drive gear ratio |
 | `flModuleX`, `flModuleY` | 0.276, 0.276 | 0.254, 0.254 | `frontleft.json`: 10 in, 10 in |
 | `frModuleX`, `frModuleY` | 0.276, -0.276 | 0.254, -0.254 | `frontright.json`: 10 in, -10 in |
 | `blModuleX`, `blModuleY` | -0.276, 0.276 | -0.254, 0.254 | `backleft.json`: -10 in, 10 in |
@@ -105,20 +106,38 @@ Nothing in the swerve files gives these, so they're unchanged:
 - **Bumper size, 0.9 m by 0.9 m.** This only changes the drawing in PathPlanner.
 - **True max drive speed, 4.5 m/s.** Measure it on the real robot. See the warning below.
 
-### When you know your real gear ratio
+### The gear ratio
 
-7.67 has to be checked against the modules you order. **If the ratio changes, change it in both places and set the top speed
-too**, or autos will stop working again. With a 40 A limit, PathPlanner needs `maxDriveSpeed` to be above these:
+On 31 December 2026 the code moved from WCP's X1 gears (7.67) to the **X2** gears (6.82), the set we picked for the Swerve
+X2i modules. WCP's X1/X2 kit has the parts for both, and three sizes of motor gear. WCP's own table for X2 (manual page
+"Ratio Options"):
+
+| Motor gear | X2 drive ratio | Number to type | Top speed with nothing slowing it (Kraken X60) |
+|---|---|---|---|
+| **10 teeth (what the code uses)** | **6.82** | 6.821052631578947 | 15.35 ft/s |
+| 11 teeth | 6.20 | 6.200956937799043 | 16.89 ft/s |
+| 12 teeth | 5.68 | 5.684210526315790 | 18.42 ft/s |
+
+X2 also needs the **16 tooth** second gear. The 18 tooth one is for X1. The steering ratio is 12.1 for every set.
+
+The code uses 10 teeth because the old number, 7.67, was X1 with that gear. **Count the teeth when the modules are built.**
+
+**If the ratio changes, change it in both places and set the top speed too**, or autos will stop working again. With a 40 A
+limit, PathPlanner needs `maxDriveSpeed` to be above these:
 
 | Drive ratio | `maxDriveSpeed` must be above |
 |---|---|
 | 7.67 | 3.8 m/s |
+| 6.82 | 4.3 m/s |
 | 6.48 | 4.5 m/s |
+| 6.20 | 4.7 m/s |
 | 5.89 | 4.9 m/s |
-| 5.67 | 5.1 m/s |
+| 5.68 or 5.67 | 5.1 m/s |
 | 5.40 | 5.4 m/s |
 | 5.15 | 5.6 m/s |
 | 4.73 | 6.1 m/s |
+
+We have 4.5 m/s, which is enough for 6.82 but **not** for the 11 or 12 tooth motor gear.
 
 Go a little over, because right at the limit PathPlanner plans a very slow path. These are for simulation. On the real robot,
 measure the top speed and set the current limit you really use.
@@ -139,7 +158,7 @@ measure the top speed and set the current limit you really use.
    - Pick New Auto and enable. The wheels should stop when it ends.
    - Then select nothing. If it will still let you enable, the sticks should do nothing.
 
-The swerve files (gear ratios, module positions and CANcoder offsets) are the same as in the original, so they still need the real
+The module positions and CANcoder offsets in the swerve files are the same as in the original, so they still need the real
 robot's numbers before it drives on the floor.
 
 ## What was checked
