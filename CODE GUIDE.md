@@ -245,6 +245,13 @@ meters). The [opmode notes](<OPMODES - read me first.md>) have the numbers.
 
 To run without cameras, comment out the `vision` line in `RobotContainer.java`.
 
+**The code is set up for four Thriftiest Cams** (The Thrifty Bot, TTB-0370). The kind of camera in the code only changes the
+pretend cameras in simulation. For the real ones, this is done in PhotonVision, not in our code:
+
+- Give each camera its name: `frontRight`, `frontLeft`, `backRight` or `backLeft`. All four cameras are the same kind, so
+  PhotonVision can only tell them apart by the USB port. Label the cables, and don't swap the ports.
+- Calibrate each camera by itself, at the same resolution you'll use on the robot.
+
 ## Where do I change this?
 
 | I want to change... | Go to |
@@ -259,7 +266,7 @@ To run without cameras, comment out the `vision` line in `RobotContainer.java`.
 | A motor's or sensor's CAN ID | That wheel's file in `deploy/swerve/base/modules` |
 | Gear ratio or wheel positions | `deploy/swerve/base/modules` **and** PathPlanner's `settings.json` |
 | Wheel size | `physicalproperties.json` (diameter in inches) **and** PathPlanner's `settings.json` (radius in meters) |
-| A camera's name or position | The top of `PhotonVisionSubsystem.java` |
+| A camera's name, position or kind | The top of `PhotonVisionSubsystem.java` |
 | An auto, or add one | The PathPlanner app. It shows up in the Driver Station after the next deploy |
 | Add another mode | Copy `NormalDriving.java`, rename the class, and change the name in `@Teleop(...)` |
 | A new part, like an intake | Make a new subsystem file in `subsystems/`, then make one in `RobotContainer.java` next to `swerve` |
