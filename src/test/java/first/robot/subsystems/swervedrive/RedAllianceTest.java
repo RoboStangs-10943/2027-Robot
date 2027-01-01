@@ -22,10 +22,11 @@ import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
 import org.wpilib.system.Timer;
+import yams.commands2.swerve.SwerveInputStream;
 
 /**
- * Checks on the whole drive, in simulation, that pushing the left stick forward means away from the driver on both
- * alliances. It uses the swerve without the cameras, because the pretend cameras would find the real heading by themselves.
+ * Checks on the whole drive, in simulation, that pushing a stick forward means away from the driver on both alliances: the
+ * left stick, and the right stick after pressing A. It uses the swerve without the cameras, because the pretend cameras would find the real heading by themselves.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class RedAllianceTest
@@ -104,6 +105,19 @@ class RedAllianceTest
                                     .withAllianceRelativeControl().get().toRobotRelative(swerve.getHeading());
     assertTrue(speed.vx > 0.5, "told to drive forward, not backward: " + speed);
     assertEquals(0, speed.vy, 0.1, "and not sideways: " + speed);
+  }
+
+  /**
+   * The sticks as they are after pressing A, when the right stick points the robot. Set up the same way as driveStream in
+   * RobotContainer. The right stick is pushed all the way forward.
+   */
+  private SwerveInputStream rightStickForwardAfterA(double leftStickForward)
+  {
+    return swerve.getAngularVelocityStream(() -> leftStickForward, () -> 0, () -> 0)
+                 .withControllerHeadingAxis(() -> 0, () -> 1)
+                 .withHeadingControl(() -> true)
+                 .withDeadband(0.05)
+                 .withAllianceRelativeControl();
   }
 
   /** Let a camera say this many times that the robot faces this way. The smaller "unsure" is, the more it's trusted. */
@@ -190,6 +204,39 @@ class RedAllianceTest
       assertEquals(5, swerve.getPose().getX(), 0.05, "the place on the field stays the same");
       assertEquals(4, swerve.getPose().getY(), 0.05, "the place on the field stays the same");
       assertStickForwardDrivesForward(station);
+    }
+  }
+
+  // After pressing A, pushing the right stick forward must turn the robot to face away from the driver. YAMS 2026.12.03 got
+  // this backward on red, so this test fails if we ever go back to it.
+  @Test
+  void rightStickForwardAfterAOnBothAlliances()
+  {
+    for (AllianceStationID station : new AllianceStationID[] {AllianceStationID.BLUE_2, AllianceStationID.RED_2})
+    {
+      double away = station == AllianceStationID.RED_2 ? 180 : 0;
+      alliance(station, true);
+      swerve.resetOdometry(new Pose2d(5, 4, Rotation2d.fromDegrees(away + 40)));
+      loops(2);
+      CommandScheduler.getInstance().schedule(swerve.driveFieldRelative(rightStickForwardAfterA(0)));
+      loops(200);
+      CommandScheduler.getInstance().cancelAll();
+      assertEquals(0, swerve.getHeading().minus(Rotation2d.fromDegrees(away)).getDegrees(), 5,
+                   "turned to face away from the driver on " + station);
+    }
+  }
+
+  @Test
+  void leftStickStillWorksAfterAOnBothAlliances()
+  {
+    for (AllianceStationID station : new AllianceStationID[] {AllianceStationID.BLUE_2, AllianceStationID.RED_2})
+    {
+      alliance(station, true);
+      swerve.resetOdometry(new Pose2d(5, 4, Rotation2d.fromDegrees(station == AllianceStationID.RED_2 ? 180 : 0)));
+      loops(2);
+      ChassisVelocities speed = rightStickForwardAfterA(0.5).get().toRobotRelative(swerve.getHeading());
+      assertTrue(speed.vx > 0.5, "told to drive forward, not backward, on " + station + ": " + speed);
+      assertEquals(0, speed.vy, 0.1, "and not sideways on " + station + ": " + speed);
     }
   }
 }

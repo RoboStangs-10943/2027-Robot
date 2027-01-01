@@ -74,12 +74,10 @@ public class RobotContainer
   // Field relative drive stream. Xbox sticks read negative when pushed forward/left, so every axis is negated:
   //  - translation: left stick forward drives away from the driver station, left drives left.
   //  - angular velocity: right stick right spins clockwise (YAMS' positive rotation is counter-clockwise).
-  //  - heading: the right stick points the direction to face, so up faces away from the driver station on blue.
-  // The left stick is alliance relative: YAMS flips it on red, so forward is still away from the driver.
-  //
-  // KNOWN PROBLEM ON RED: YAMS 2026.12.03, the version we use, doesn't flip the heading stick. After pressing A on the red
-  // alliance, the right stick points the robot the opposite way. YAMS 2026.12.18 flips it. (From reading YAMS' code, not
-  // tried on a robot. See "Known problems" in CODE GUIDE.md.)
+  //  - heading: the right stick points the direction to face, so up faces away from the driver station.
+  // The left stick and the heading stick are alliance relative: YAMS flips both on red, so forward is still away from the
+  // driver. That needs YAMS 2026.12.18 or newer. Older versions don't flip the heading stick, so the robot would point the
+  // opposite way on red. RedAllianceTest checks it in simulation. It hasn't been tried on a robot.
   //
   // TOP SPEED: nothing here sets one, so YAMS uses its own, 4 meters per second and 1 full turn per second at full stick.
   // To change it, add .withMaximumLinearVelocity(...) or .withMaximumAngularVelocity(...) to this list. MAX_SPEED in
