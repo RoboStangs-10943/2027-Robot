@@ -58,13 +58,17 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     //  - The name in quotes has to match the camera's name in PhotonVision exactly, capital letters too.
     //  - The three Inches are forward, left and up, from the middle of the robot at floor level. Minus means behind or right.
     //  - The three Degrees are roll, pitch and yaw. Pitch -15 is tilted UP 15 degrees. Yaw 180 faces backward.
-    //  - ARDUCAM_OV9281 is the kind of camera. It's only used for the pretend cameras in simulation.
+    //  - THRIFTIEST_CAM is the kind of camera: The Thrifty Bot's Thriftiest Cam (TTB-0370), with the lens it comes with. It's
+    //    only used for the pretend cameras in simulation, so they see as much as the real ones: 82 degrees across and 56 up
+    //    and down. It changes nothing on the real robot. Another lens would need other numbers.
+    //  - The positions are still placeholders. Our design for the camera mounts points each camera out of its own corner, but
+    //    it hasn't been printed yet. Once the mounts are on the robot, measure them and change the numbers below.
 
     private final VisionCamera frontRight =
     new PhotonVisionWrapper(
         new PhotonCamera("frontRight"),
         new VisionCameraConfig()
-            .withCameraModel(CameraModel.ARDUCAM_OV9281)
+            .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(10), Inches.of(-10), Inches.of(8),
                 Degrees.zero(), Degrees.of(-15), Degrees.zero()));
@@ -73,7 +77,7 @@ private final VisionCamera frontLeft =
     new PhotonVisionWrapper(
         new PhotonCamera("frontLeft"),
         new VisionCameraConfig()
-            .withCameraModel(CameraModel.ARDUCAM_OV9281)
+            .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(10), Inches.of(10), Inches.of(8),
                 Degrees.zero(), Degrees.of(-15), Degrees.zero()));
@@ -82,7 +86,7 @@ private final VisionCamera backRight =
     new PhotonVisionWrapper(
         new PhotonCamera("backRight"),
         new VisionCameraConfig()
-            .withCameraModel(CameraModel.ARDUCAM_OV9281)
+            .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(-10), Inches.of(-10), Inches.of(8),
                 Degrees.zero(), Degrees.of(-15), Degrees.of(180)));
@@ -91,7 +95,7 @@ private final VisionCamera backLeft =
     new PhotonVisionWrapper(
         new PhotonCamera("backLeft"),
         new VisionCameraConfig()
-            .withCameraModel(CameraModel.ARDUCAM_OV9281)
+            .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(-10), Inches.of(10), Inches.of(8),
                 Degrees.zero(), Degrees.of(-15), Degrees.of(180)));

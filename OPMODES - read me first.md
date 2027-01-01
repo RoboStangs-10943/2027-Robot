@@ -26,7 +26,8 @@ Make a new auto in PathPlanner, deploy, and it appears in the list by itself.
 - **SwerveDriveSubsystem.java** gained `stop()` and `holdStill()`. Nothing else in it changed.
 - **deploy/pathplanner/settings.json** matches the swerve files (see "PathPlanner settings").
 - **PhotonVisionSubsystem.java, Constants.java, the swerve files and vendordeps/** are exactly Jackson's. (The drive gear
-  ratio in the swerve files changed later, on 31 December. See "The gear ratio".)
+  ratio in the swerve files changed later, on 31 December. See "The gear ratio". The kind of camera changed on 1 January,
+  from the Arducam OV9281 to the Thriftiest Cam.)
 - **src/test/** gained `OpModeTest`, which plays the part of the Driver Station in simulation.
 
 ## The cameras were switched off in the upload
