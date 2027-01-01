@@ -13,7 +13,7 @@
   "robotMOI": 6.883,
   "robotTrackwidth": 0.552,
   "driveWheelRadius": 0.0508,
-  "driveGearing": 7.673684210526316,
+  "driveGearing": 6.821052631578947,
   "maxDriveSpeed": 4.5,
   "driveMotorType": "krakenX60",
   "driveCurrentLimit": 40.0,

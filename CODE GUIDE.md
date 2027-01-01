@@ -195,7 +195,7 @@ The CAN IDs in the code right now. The real motors and sensors have to be set to
 
 | File | What's in it |
 |---|---|
-| [`physicalproperties.json`](src/main/deploy/swerve/base/modules/physicalproperties.json) | Gear ratios (7.67 for driving, 12.1 for steering) and the wheel size (4 inches). **Check these against the modules we really buy.** It doesn't set current limits, so YAGSL uses 40 amps for driving and 20 for steering |
+| [`physicalproperties.json`](src/main/deploy/swerve/base/modules/physicalproperties.json) | Gear ratios (6.82 for driving, 12.1 for steering) and the wheel size (4 inches). 6.82 is WCP's X2 gears with the 10 tooth motor gear. **Check that when the modules are built.** The [opmode notes](<OPMODES - read me first.md>) have the other motor gears. It doesn't set current limits, so YAGSL uses 40 amps for driving and 20 for steering |
 | [`pidfproperties.json`](src/main/deploy/swerve/base/modules/pidfproperties.json) | How hard the motors push to reach the right speed and angle, on the real robot |
 | [`pidfproperties_sim.json`](src/main/deploy/swerve/base/modules/pidfproperties_sim.json) | The same, but only in simulation. Changing this one doesn't change the real robot |
 
@@ -289,8 +289,8 @@ yet.
 
 **On both alliances**
 
-3. **These numbers are placeholders:** the gear ratios, wheel positions, CANcoder offsets, camera names and positions, and the
-   robot's weight.
+3. **These numbers are placeholders:** the size of the motor gear (we assume 10 teeth), the wheel positions, CANcoder offsets, camera
+   names and positions, and the robot's weight.
 4. **The brake timer does nothing.** `WHEEL_LOCK_TIME` was meant to release the brakes after 10 seconds, but that part was never
    written.
 5. **The fields are from old games.** The X button's obstacle map (`navgrid.json`) is the 2025 field, and the simulated cameras
