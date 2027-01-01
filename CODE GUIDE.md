@@ -182,6 +182,10 @@ Pigeon 2 with CAN ID 0.
 | `absoluteEncoderOffset` | What the CANcoder reads, in degrees, when the wheel points straight ahead. **All four are still 0, so they have to be measured** |
 | `location` | Where the wheel is, in inches forward and left of the middle of the robot. Minus means behind or right |
 
+**The dashboard can change `absoluteEncoderOffset` too**, under `Tuning/swerve/modules` (since YAMS 2026.12.18). It works in
+every mode, not only Live Tuning, and the wheel uses the new number right away. So only change it with the robot disabled and
+on blocks. The code forgets it when it restarts, so copy the number into the module's file.
+
 The CAN IDs in the code right now. The real motors and sensors have to be set to the same numbers:
 
 | Module | Drive motor | Steering motor | CANcoder |
@@ -283,20 +287,18 @@ yet.
 
 **On the red alliance**
 
-1. **After pressing A, the right stick points the robot the opposite way.** The version of YAMS we use (2026.12.03) flips the
-   left stick on red, but not this one. Version 2026.12.18 flips both.
-2. **X and Y drive to a spot near the blue end**, even on red.
+1. **X and Y drive to a spot near the blue end**, even on red.
 
 **On both alliances**
 
-3. **These numbers are placeholders:** the size of the motor gear (we assume 10 teeth), the wheel positions, CANcoder offsets, camera
+2. **These numbers are placeholders:** the size of the motor gear (we assume 10 teeth), the wheel positions, CANcoder offsets, camera
    names and positions, and the robot's weight.
-4. **The brake timer does nothing.** `WHEEL_LOCK_TIME` was meant to release the brakes after 10 seconds, but that part was never
+3. **The brake timer does nothing.** `WHEEL_LOCK_TIME` was meant to release the brakes after 10 seconds, but that part was never
    written.
-5. **The fields are from old games.** The X button's obstacle map (`navgrid.json`) is the 2025 field, and the simulated cameras
+4. **The fields are from old games.** The X button's obstacle map (`navgrid.json`) is the 2025 field, and the simulated cameras
    use the 2026 one. The 2027 game comes out on January 9, 2027. Everything about where things are on the field has to be
    updated then.
-6. **WPILib has a newer version.** We're on 2027 Alpha 8, and the first beta came out on December 19, 2026. The libraries have
+5. **WPILib has a newer version.** We're on 2027 Alpha 8, and the first beta came out on December 19, 2026. The libraries have
    to move to it together, so plan it. Don't do it the night before an event.
 
 **Not used right now, so don't be confused by them:** in `SwerveDriveSubsystem.java`, `sysIdModule()`, `getGyroRotation3d()`,
