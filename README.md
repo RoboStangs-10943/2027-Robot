@@ -37,7 +37,7 @@ New autos made in PathPlanner show up in the list by themselves after the next d
 | A | Switch how the right stick turns the robot: spin it, or point it the way it should face |
 | X (hold) | Drive to a set point on the field, planning a path around obstacles. The point is measured from the blue end |
 | Y (hold) | Drive straight to the same point. It doesn't steer around anything |
-| Menu + View | Reset which way is forward. First turn the robot to face away from you. It works the same on both alliances |
+| Menu + View | Reset which way is forward. First turn the robot to face away from you. It works the same on both alliances, and before the robot is enabled too |
 
 **X and Y move the robot by themselves**, so keep everyone clear.
 
