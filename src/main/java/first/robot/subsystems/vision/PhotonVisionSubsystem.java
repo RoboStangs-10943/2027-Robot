@@ -71,7 +71,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
             .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(10), Inches.of(-10), Inches.of(8),
-                Degrees.zero(), Degrees.of(-15), Degrees.zero()));
+                Degrees.zero(), Degrees.of(-15), Degrees.of(-45)));
 
 private final VisionCamera frontLeft =
     new PhotonVisionWrapper(
@@ -80,7 +80,7 @@ private final VisionCamera frontLeft =
             .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(10), Inches.of(10), Inches.of(8),
-                Degrees.zero(), Degrees.of(-15), Degrees.zero()));
+                Degrees.zero(), Degrees.of(-15), Degrees.of(-315)));
 
 private final VisionCamera backRight =
     new PhotonVisionWrapper(
@@ -89,7 +89,7 @@ private final VisionCamera backRight =
             .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(-10), Inches.of(-10), Inches.of(8),
-                Degrees.zero(), Degrees.of(-15), Degrees.of(180)));
+                Degrees.zero(), Degrees.of(-15), Degrees.of(-135)));
 
 private final VisionCamera backLeft =
     new PhotonVisionWrapper(
@@ -98,7 +98,7 @@ private final VisionCamera backLeft =
             .withCameraModel(CameraModel.THRIFTIEST_CAM)
             .withRobotToCamera(
                 Inches.of(-10), Inches.of(10), Inches.of(8),
-                Degrees.zero(), Degrees.of(-15), Degrees.of(180)));
+                Degrees.zero(), Degrees.of(-15), Degrees.of(-225)));
 
     private final VisionSystem vision;
 
