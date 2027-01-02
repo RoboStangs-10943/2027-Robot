@@ -39,6 +39,7 @@ import org.wpilib.math.numbers.N3;
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.system.Filesystem;
+import org.wpilib.driverstation.internal.DriverStationBackend;
 
 import swervelib.commands2.SwerveParser;
 import yams.commands2.config.SwerveDriveConfig;
@@ -82,6 +83,11 @@ public class SwerveDriveSubsystem extends SubsystemBase
       MetersPerSecond.of(3.0), MetersPerSecondPerSecond.of(3.0),
       DegreesPerSecond.of(540), DegreesPerSecondPerSecond.of(720));
 
+  // Dimensions used by the project's current PathPlanner field map (meters).
+  // Update these when the official 2027 field dimensions are added to the project.
+  private static final double FIELD_LENGTH_METERS = 16.54;
+  private static final double FIELD_WIDTH_METERS = 8.07;
+
   // The YAMS swerve that does the real work.
   private SwerveDrive                   drive;
   // The sensor that knows which way the robot is turned.
@@ -97,12 +103,12 @@ public class SwerveDriveSubsystem extends SubsystemBase
     // PIDController(P, I, D) is how the robot gets to a target. P is the main one: the further away it is, the harder it
     // pushes. Too low is slow and stops short. Too high overshoots and shakes. The translation one is for the Y button.
     // The rotation one is for Y and for pointing with the right stick after pressing A. PathPlanner has its own, below.
-    //
-    // The starting pose is only a guess until an auto or the cameras correct it: 3 m, 3 m, facing away from a blue driver.
-    // If we turn out to be on red, periodic() turns the heading around, so it means "away from the driver" there too.
-    // Telemetry is what we can watch on a dashboard. HIGH sends the most.
+    //  
+    // The starting pose comes from the Driver Station station number and alliance. If the Driver Station
+    // data is not available yet, it defaults to station 3 on blue; periodic() corrects the heading when
+    // the alliance arrives. Telemetry is what we can watch on a dashboard. HIGH sends the most.
     var cfg = new SwerveDriveConfig()
-        .withStartingPose(new Pose2d(3, 3, Rotation2d.ZERO))
+        .withStartingPose(getStartingPose())
         .withSubsystem(this)
         .withTranslationController(new PIDController(4, 0, 0))
         // YAMS stops any module asked for less than 0.1 m/s (its default module velocity deadband), so a weak
@@ -254,6 +260,36 @@ public class SwerveDriveSubsystem extends SubsystemBase
   }
 
   /**
+   * Choose the initial pose from the Driver Station station number. Station presets are defined in
+   * blue-origin field coordinates; red positions are mirrored across both field axes. If the Driver
+   * Station has not reported a station number or alliance yet, defaults to station 3 and blue.
+   */
+  public Pose2d getStartingPose()
+  {
+    int location = DriverStationBackend.getLocation().orElse(3);
+    Pose2d bluePose = switch (location)
+    {
+      case 1 -> new Pose2d(4.42, 0.67, Rotation2d.ZERO);
+      case 2 -> new Pose2d(3.5, 4.03, Rotation2d.ZERO);
+      default -> new Pose2d(4.42, 7.41, Rotation2d.ZERO);
+    };
+
+    var alliance = MatchState.getAlliance();
+    boolean isRed = alliance.orElse(Alliance.BLUE) == Alliance.RED;
+    // Also records the alliance in ForwardDirection, so periodic() won't flip a red pose twice.
+    Rotation2d heading = forward.facingAwayFromDriver(alliance);
+
+    if (isRed)
+    {
+      return new Pose2d(
+          FIELD_LENGTH_METERS - bluePose.getX(),
+          FIELD_WIDTH_METERS - bluePose.getY(),
+          heading);
+    }
+    return new Pose2d(bluePose.getTranslation(), heading);
+  }
+
+  /**
    * Get the gyro's full 3 axis orientation (roll, pitch, and yaw) as a {@link Rotation3d}.
    * <p>
    * {@link SwerveDrive#getGyroRotation3d()} already reports the robot's attitude, but yaw is the only axis MegaTag2
@@ -364,8 +400,7 @@ public class SwerveDriveSubsystem extends SubsystemBase
   /**
    * Create a {@link Command} that runs a full SysId characterization routine (quasistatic and dynamic, forward and
    * reverse) on a single swerve module's azimuth motor, the one that steers. It points the wheel straight ahead, then turns
-   * it with more and more voltage to measure how the motor behaves. The drive motor isn't tested: driveMotor below is
-   * looked up but never used.
+  * it with more and more voltage to measure how the motor behaves. The drive motor isn't tested.
    *
    * <p>No button or opmode uses this right now. <b>It moves the wheels</b>, so if you add one, test it with the robot on
    * blocks and someone ready to disable it.
